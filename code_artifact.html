@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>코드 히어로즈: 중학교 정보 미션 아카데미</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Jua (게임화된 타이틀용) -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti for Celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+            user-select: none;
+        }
+        .font-game {
+            font-family: 'Jua', sans-serif;
+        }
+        /* Custom Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        /* Grid background pattern */
+        .bg-grid-pattern {
+            background-image: radial-gradient(#cbd5e1 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="bg-grid-pattern min-h-screen flex flex-col">
+
+    <!-- 상단 네비게이션 및 상태 바 -->
+    <header class="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-40 border-b border-indigo-100">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- 로고 -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-500 flex items-center justify-center text-white text-xl shadow-md">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <h1 class="font-game text-xl sm:text-2xl text-indigo-900 tracking-wide">정보 탐험대</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">중학교 정보 교과 마스터 미션</p>
+                </div>
+            </div>
+
+            <!-- 상태 표시 (XP, 진행률, 배지 현황) -->
+            <div class="flex items-center gap-3 sm:gap-6">
+                <!-- XP 포인트 -->
+                <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full shadow-sm">
+                    <i class="fa-solid fa-star text-amber-500"></i>
+                    <span class="font-bold text-amber-800 text-sm sm:text-base"><span id="xp-display">0</span> XP</span>
+                </div>
+
+                <!-- 전체 진행률 -->
+                <div class="flex items-center gap-2">
+                    <div class="w-24 sm:w-36 h-3 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <span id="progress-text" class="text-xs sm:text-sm font-bold text-slate-700">0/5</span>
+                </div>
+
+                <!-- 수료증 버튼 (모두 완료 시 활성화 강조) -->
+                <button id="cert-nav-btn" onclick="openCertificateModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-bold transition-all bg-slate-100 text-slate-400 hover:bg-slate-200" title="모든 미션을 완료하면 수료증을 발급받을 수 있어요!">
+                    <i class="fa-solid fa-award"></i>
+                    <span class="hidden md:inline">수료증</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- [화면 1] 홈 대시보드 (미션 맵) -->
+        <section id="dashboard-view" class="space-y-8 animate-pop">
+            <!-- 환영 배너 -->
+            <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-block bg-white/20 backdrop-blur-sm text-xs sm:text-sm font-bold px-3 py-1 rounded-full mb-3">
+                        🚀 2022 개정 중학교 정보 교육과정 기반
+                    </span>
+                    <h2 class="font-game text-2xl sm:text-4xl mb-3 leading-snug">
+                        미래 세상을 움직이는<br>정보 과학자의 여정을 시작하세요!
+                    </h2>
+                    <p class="text-indigo-100 text-sm sm:text-base mb-5 leading-relaxed">
+                        컴퓨팅 시스템부터 인공지능 윤리까지, 5가지 핵심 미션을 직접 조작하며 해결해 보세요. 모든 미션을 클리어하면 나만의 명예 수료증이 발급됩니다!
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="startNextMission()" class="bg-amber-400 hover:bg-amber-300 text-indigo-950 font-bold px-6 py-3 rounded-2xl shadow-lg transition transform hover:-translate-y-0.5 flex items-center gap-2">
+                            <i class="fa-solid fa-play"></i>
+                            <span id="start-btn-text">첫 번째 미션 시작하기</span>
+                        </button>
+                        <button onclick="toggleGuideModal()" class="bg-white/15 hover:bg-white/25 text-white font-medium px-4 py-3 rounded-2xl transition flex items-center gap-2 text-sm">
+                            <i class="fa-solid fa-circle-question"></i> 학습 가이드
+                        </button>
+                    </div>
+                </div>
+                <!-- 장식 아이콘 -->
+                <div class="hidden lg:flex absolute right-8 bottom-4 text-white/15 text-9xl pointer-events-none animate-float">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+            </div>
+
+            <!-- 획득한 배지 진열대 -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-medal text-amber-500"></i> 나의 배지 컬렉션
+                    </h3>
+                    <span class="text-xs text-slate-500">미션을 완료할 때마다 특별한 배지가 빛납니다!</span>
+                </div>
+                <div id="badge-shelf" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <!-- JS로 동적 렌더링 -->
+                </div>
+            </div>
+
+            <!-- 5단계 미션 카드 그리드 -->
+            <div>
+                <h3 class="font-game text-xl sm:text-2xl text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-map-location-dot text-indigo-600"></i> 단계별 학습 미션 맵
+                </h3>
+                <div id="mission-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- JS로 동적 렌더링 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- [화면 2] 미션 학습 및 실습 공간 -->
+        <section id="mission-workspace" class="hidden space-y-6 animate-pop">
+            <!-- 상단 뒤로가기 및 미션 타이틀 -->
+            <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                <button onclick="goHome()" class="flex items-center gap-2 text-slate-600 hover:text-indigo-600 font-bold px-3 py-2 rounded-xl hover:bg-slate-100 transition">
+                    <i class="fa-solid fa-arrow-left"></i> 미션 맵으로
+                </button>
+                <div class="text-center flex-grow">
+                    <span id="ws-stage-badge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">STAGE 1</span>
+                    <h2 id="ws-title" class="font-game text-xl sm:text-2xl text-slate-900 mt-1">미션 제목</h2>
+                </div>
+                <button onclick="showHint()" class="flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-4 py-2 rounded-xl transition text-sm shadow-sm">
+                    <i class="fa-solid fa-lightbulb text-amber-500"></i> 힌트 보기
+                </button>
+            </div>
+
+            <!-- 2단 구성: 왼쪽 핵심 개념 카드 + 오른쪽 인터랙티브 실습 영역 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- 왼쪽: 핵심 개념 요약 카드 (4칸) -->
+                <div class="lg:col-span-4 bg-white rounded-3xl p-6 shadow-md border-t-4 border-indigo-500 space-y-4">
+                    <div class="flex items-center gap-2 text-indigo-600 font-bold">
+                        <i class="fa-solid fa-book-open"></i>
+                        <span>핵심 개념 카드</span>
+                    </div>
+                    <div id="ws-concept-content" class="text-sm text-slate-700 space-y-3 leading-relaxed">
+                        <!-- 개념 설명 동적 삽입 -->
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 text-xs text-slate-600">
+                        <p class="font-bold text-slate-800 mb-1"><i class="fa-solid fa-bullseye text-rose-500 mr-1"></i> 미션 목표</p>
+                        <p id="ws-goal-text">목표 설명</p>
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 인터랙티브 실습 캔버스/워크스페이스 (8칸) -->
+                <div class="lg:col-span-8 bg-white rounded-3xl p-6 shadow-md border border-slate-200 min-h-[420px] flex flex-col justify-between">
+                    <div id="ws-interactive-area" class="w-full">
+                        <!-- 각 미션별 고유 인터랙티브 UI 동적 렌더링 -->
+                    </div>
+
+                    <!-- 피드백 메시지 영역 -->
+                    <div id="ws-feedback" class="hidden mt-6 p-4 rounded-2xl border text-sm font-medium flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <i id="ws-feedback-icon" class="text-2xl"></i>
+                            <div id="ws-feedback-text"></div>
+                        </div>
+                        <button id="ws-next-btn" onclick="goNextAfterClear()" class="hidden shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl shadow transition">
+                            다음 미션 <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 힌트 모달 / 메시지 박스 -->
+    <div id="hint-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop border-2 border-amber-300">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2 text-amber-600 font-game text-xl">
+                    <i class="fa-solid fa-lightbulb"></i> <span>탐험대 힌트!</span>
+                </div>
+                <button onclick="closeHintModal()" class="text-slate-400 hover:text-slate-600 text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p id="hint-modal-text" class="text-slate-700 text-sm sm:text-base leading-relaxed bg-amber-50/70 p-4 rounded-2xl border border-amber-100 mb-5">
+                힌트 내용이 여기에 표시됩니다.
+            </p>
+            <button onclick="closeHintModal()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-xl transition">
+                알겠어요, 다시 도전할게요!
+            </button>
+        </div>
+    </div>
+
+    <!-- 학습 가이드 모달 -->
+    <div id="guide-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-game text-2xl text-indigo-900 flex items-center gap-2">
+                    <i class="fa-solid fa-compass text-indigo-600"></i> 학습 가이드
+                </h3>
+                <button onclick="toggleGuideModal()" class="text-slate-400 hover:text-slate-600 text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-700 mb-6">
+                <li class="flex items-start gap-3 bg-slate-50 p-3 rounded-xl">
+                    <span class="bg-indigo-600 text-white font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs">1</span>
+                    <span><strong>개념 카드 읽기:</strong> 왼쪽의 핵심 개념 카드를 먼저 읽고 핵심 원리를 파악하세요.</span>
+                </li>
+                <li class="flex items-start gap-3 bg-slate-50 p-3 rounded-xl">
+                    <span class="bg-indigo-600 text-white font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs">2</span>
+                    <span><strong>직접 조작하며 해결하기:</strong> 클릭, 토글, 블록 조립, 코드 완성 등 인터랙티브 실습을 완료하세요.</span>
+                </li>
+                <li class="flex items-start gap-3 bg-slate-50 p-3 rounded-xl">
+                    <span class="bg-indigo-600 text-white font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs">3</span>
+                    <span><strong>배지 및 수료증 획득:</strong> 5개 미션을 모두 클리어하면 경험치(XP), 5종의 배지와 함께 수료증을 받을 수 있습니다!</span>
+                </li>
+            </ul>
+            <button onclick="toggleGuideModal()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition">
+                확인했습니다
+            </button>
+        </div>
+    </div>
+
+    <!-- 수료증 모달 -->
+    <div id="certificate-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl animate-pop my-8">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-game text-xl text-slate-800">🏆 명예 수료증 발급</h3>
+                <button onclick="closeCertificateModal()" class="text-slate-400 hover:text-slate-600 text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 미완료 안내 (5개 미만일 경우) -->
+            <div id="cert-incomplete-msg" class="hidden text-center py-8 space-y-4">
+                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto text-3xl">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h4 class="font-bold text-lg text-slate-800">아직 모든 미션을 완료하지 않았어요!</h4>
+                <p class="text-sm text-slate-600">5개의 정보 교과 미션을 모두 클리어하면 나만의 명예 수료증이 잠금 해제됩니다.</p>
+                <button onclick="closeCertificateModal()" class="bg-indigo-600 text-white font-bold px-6 py-2.5 rounded-xl">미션 계속하기</button>
+            </div>
+
+            <!-- 완료 시 수료증 디자인 -->
+            <div id="cert-complete-area" class="hidden space-y-5">
+                <div class="flex flex-col sm:flex-row gap-2 items-center justify-center bg-indigo-50 p-3 rounded-2xl">
+                    <label for="student-name-input" class="text-sm font-bold text-indigo-900">학생 이름 입력:</label>
+                    <input type="text" id="student-name-input" placeholder="예: 김정보" maxlength="12" oninput="updateCertName()" class="px-3 py-1.5 rounded-xl border border-indigo-200 text-center font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <!-- 실제 수료증 카드 -->
+                <div id="certificate-card" class="border-8 border-double border-amber-400 bg-gradient-to-br from-amber-50 via-white to-indigo-50 p-6 sm:p-10 rounded-2xl text-center relative shadow-inner">
+                    <div class="text-amber-500 text-4xl mb-2"><i class="fa-solid fa-award"></i></div>
+                    <p class="text-xs tracking-widest text-slate-500 font-bold uppercase">CERTIFICATE OF COMPLETION</p>
+                    <h2 class="font-game text-3xl sm:text-4xl text-indigo-950 my-2">정보 교과 마스터 수료증</h2>
+                    <div class="my-6">
+                        <p class="text-sm text-slate-600 mb-1">성명</p>
+                        <p id="cert-display-name" class="text-2xl sm:text-3xl font-black text-indigo-700 border-b-2 border-indigo-200 inline-block px-8 pb-1">미래의 정보과학자</p>
+                    </div>
+                    <p class="text-sm sm:text-base text-slate-700 leading-relaxed max-w-md mx-auto mb-6">
+                        위 학생은 중학교 정보 교과 과정(컴퓨팅 시스템, 데이터 표현, 알고리즘, 프로그래밍, 디지털 문화와 AI)의 5단계 핵심 미션을 우수한 성적으로 완수하였기에 이 증서를 수여합니다.
+                    </p>
+                    <div class="flex justify-center gap-2 mb-6 text-amber-500 text-xl">
+                        <i class="fa-solid fa-microchip" title="하드웨어 마스터"></i>
+                        <i class="fa-solid fa-binary" title="이진수 해독가"></i>
+                        <i class="fa-solid fa-route" title="알고리즘 설계자"></i>
+                        <i class="fa-solid fa-code" title="파이썬 코더"></i>
+                        <i class="fa-solid fa-shield-halved" title="AI 윤리 수호자"></i>
+                    </div>
+                    <div class="flex justify-between items-end text-xs text-slate-500 pt-4 border-t border-slate-200">
+                        <span id="cert-date">2026년 12월 8일</span>
+                        <span class="font-game text-sm text-indigo-900">코드 히어로즈 정보 아카데미</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-3">
+                    <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 shadow">
+                        <i class="fa-solid fa-print"></i> 인쇄 / PDF 저장
+                    </button>
+                    <button onclick="closeCertificateModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-5 py-2.5 rounded-xl">
+                        닫기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 로직 -->
+    <script>
+        // ==========================================
+        // 1. 교육 과정 데이터 및 상태 관리
+        // ==========================================
+        const missionsData = [
+            {
+                id: 1,
+                stage: "MISSION 01",
+                domain: "컴퓨팅 시스템",
+                title: "컴퓨터 부품 분류 작전",
+                shortDesc: "입력·처리·기억·출력 장치의 역할을 구분하고 올바른 슬롯에 배치해요.",
+                badgeName: "시스템 아키텍트",
+                badgeIcon: "fa-microchip",
+                color: "blue",
+                xp: 100,
+                goal: "아래 6가지 컴퓨터 장치를 클릭하여 알맞은 기능(입력, 처리, 기억, 출력) 바구니에 모두 분류하세요!",
+                hint: "키보드와 마이크는 외부 신호를 컴퓨터 안으로 넣고(입력), CPU는 계산을 담당(처리)합니다. RAM과 SSD는 저장(기억), 모니터와 스피커는 결과를 보여줍니다(출력)!",
+                conceptHTML: `
+                    <p><strong>컴퓨팅 시스템</strong>은 하드웨어(물리적 장치)와 소프트웨어(프로그램)가 협력하여 문제를 해결합니다.</p>
+                    <div class="space-y-2 mt-2">
+                        <div class="p-2.5 bg-blue-50 rounded-xl border border-blue-100">
+                            <span class="font-bold text-blue-700">📥 입력 장치:</span> 외부의 문자, 소리, 움직임 데이터를 컴퓨터가 이해할 수 있는 신호로 변환 (예: 키보드, 마우스, 마이크)
+                        </div>
+                        <div class="p-2.5 bg-purple-50 rounded-xl border border-purple-100">
+                            <span class="font-bold text-purple-700">⚙️ 처리 장치:</span> 데이터의 연산과 제어를 담당하는 컴퓨터의 두뇌 (예: CPU)
+                        </div>
+                        <div class="p-2.5 bg-amber-50 rounded-xl border border-amber-100">
+                            <span class="font-bold text-amber-700">💾 기억 장치:</span> 데이터와 프로그램을 저장 (주기억장치 RAM, 보조기억장치 SSD/HDD)
+                        </div>
+                        <div class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-100">
+                            <span class="font-bold text-emerald-700">📤 출력 장치:</span> 처리된 결과를 사람이 볼 수 있게 변환 (예: 모니터, 스피커, 프린터)
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                stage: "MISSION 02",
+                domain: "데이터와 정보 표현",
+                title: "이진수 비밀 코드 해독",
+                shortDesc: "0과 1의 이진수 스위치를 조작해 십진수 암호와 픽셀 그림을 완성해요.",
+                badgeName: "이진수 해독가",
+                badgeIcon: "fa-0",
+                color: "emerald",
+                xp: 120,
+                goal: "5개의 비트(Bit) 스위치를 켜고(1) 꺼서(0) 목표 십진수 숫자를 정확히 만들어 보세요! (총 2단계 암호)",
+                hint: "각 자릿수의 값(16, 8, 4, 2, 1) 중 켜진(1) 스위치의 숫자들을 모두 더하면 십진수가 됩니다. 예: 13 = 8 + 4 + 1 (01101)",
+                conceptHTML: `
+                    <p>컴퓨터는 전기 신호가 켜진 상태(<strong>1</strong>)와 꺼진 상태(<strong>0</strong>) 두 가지만 사용하는 <strong>이진수(Binary)</strong>로 모든 정보를 표현합니다.</p>
+                    <ul class="list-disc pl-5 space-y-1.5 mt-2">
+                        <li><strong>비트(Bit):</strong> 정보 표현의 최소 단위 (0 또는 1)</li>
+                        <li><strong>바이트(Byte):</strong> 8개의 비트가 모인 단위 (1 Byte = 8 Bit)</li>
+                        <li><strong>자릿값 원리:</strong> 오른쪽부터 1, 2, 4, 8, 16처럼 2배씩 커집니다.</li>
+                    </ul>
+                    <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 mt-2 text-xs">
+                        <strong>💡 예시:</strong> 이진수 <code>1010</code>은 (8×1) + (4×0) + (2×1) + (1×0) = <strong>십진수 10</strong>입니다.
+                    </div>
+                `
+            },
+            {
+                id: 3,
+                stage: "MISSION 03",
+                domain: "알고리즘과 문제 해결",
+                title: "탐사 로봇 길찾기 알고리즘",
+                shortDesc: "순차와 반복 구조를 조합해 로봇이 장애물을 피해 별에 도달하게 하세요.",
+                badgeName: "알고리즘 설계자",
+                badgeIcon: "fa-route",
+                color: "amber",
+                xp: 150,
+                goal: "명령어 블록을 조립하여 로봇(🤖)이 빨간 장애물(🧱)을 피해 황금 별(⭐)까지 이동하도록 알고리즘을 설계하세요!",
+                hint: "로봇은 처음에 오른쪽(➡️)을 바라보고 있습니다. 앞으로 2칸 이동 후 아래로 회전하고, 다시 앞으로 2칸 이동해 보세요!",
+                conceptHTML: `
+                    <p><strong>알고리즘(Algorithm)</strong>은 어떤 문제를 해결하기 위해 정의된 유한한 절차나 방법입니다.</p>
+                    <div class="space-y-2 mt-2">
+                        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                            <span class="font-bold text-indigo-600">1. 순차 구조:</span> 명령을 위에서 아래로 순서대로 실행하는 구조
+                        </div>
+                        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                            <span class="font-bold text-amber-600">2. 선택 구조:</span> 조건(참/거짓)에 따라 다른 명령을 실행 (만약 ~라면)
+                        </div>
+                        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                            <span class="font-bold text-emerald-600">3. 반복 구조:</span> 같은 명령을 정해진 횟수나 조건까지 되풀이하는 구조
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 4,
+                stage: "MISSION 04",
+                domain: "프로그래밍 기초",
+                title: "파이썬 스마트 온도계 코딩",
+                shortDesc: "변수와 조건문(if-else) 빈칸을 채워 에어컨 자동 제어 코드를 완성해요.",
+                badgeName: "파이썬 코더",
+                badgeIcon: "fa-code",
+                color: "purple",
+                xp: 150,
+                goal: "교실 온도가 26도 이상이면 '에어컨 가동', 그렇지 않으면 '쾌적함'을 출력하도록 파이썬 코드의 빈칸 3개를 완성하세요!",
+                hint: "변수에 값을 저장할 때는 '=', 26 이상을 비교할 때는 '>=', 조건이 거짓일 때 실행하는 키워드는 'else'입니다.",
+                conceptHTML: `
+                    <p><strong>프로그래밍</strong>은 알고리즘을 컴퓨터가 이해할 수 있는 프로그래밍 언어(예: 파이썬)로 작성하는 과정입니다.</p>
+                    <ul class="list-disc pl-5 space-y-1.5 mt-2">
+                        <li><strong>변수(Variable):</strong> 데이터를 저장하는 이름 붙은 공간 (예: <code>temp = 28</code>)</li>
+                        <li><strong>비교 연산자:</strong> 크기를 비교 (<code>&gt;=</code> 크거나 같다, <code>==</code> 같다)</li>
+                        <li><strong>조건문(if ~ else):</strong> 조건이 참이면 <code>if</code> 아래 코드를, 거짓이면 <code>else</code> 아래 코드를 실행합니다.</li>
+                    </ul>
+                `
+            },
+            {
+                id: 5,
+                stage: "MISSION 05",
+                domain: "디지털 문화와 인공지능",
+                title: "AI 윤리 & 디지털 시민 판별소",
+                shortDesc: "개인정보 보호, 저작권, AI 데이터 편향성 사례를 분석하고 올바른 판단을 내려요.",
+                badgeName: "AI 윤리 수호자",
+                badgeIcon: "fa-shield-halved",
+                color: "rose",
+                xp: 180,
+                goal: "디지털 사회와 인공지능 활용에서 발생하는 3가지 실제 상황 시나리오를 읽고 가장 올바른 해결책을 선택하세요!",
+                hint: "AI는 학습 데이터의 편향성을 그대로 배울 수 있으며, 타인의 창작물(저작권)과 개인정보는 반드시 보호해야 합니다.",
+                conceptHTML: `
+                    <p>디지털 기술과 인공지능이 발전할수록 책임감 있는 <strong>디지털 시민 의식</strong>이 중요합니다.</p>
+                    <div class="space-y-2 mt-2">
+                        <div class="p-2.5 bg-rose-50 rounded-xl border border-rose-100">
+                            <span class="font-bold text-rose-700">🔒 개인정보와 저작권:</span> 이름, 전화번호, 얼굴 사진 등은 동의 없이 공유하지 않으며, 저작물은 허락된 범위(CCL 등) 내에서 사용합니다.
+                        </div>
+                        <div class="p-2.5 bg-indigo-50 rounded-xl border border-indigo-100">
+                            <span class="font-bold text-indigo-700">🤖 AI 데이터 편향성:</span> 인공지능이 한쪽으로 치우친 데이터만 학습하면 불공정한 결과를 낼 수 있으므로 다양한 데이터를 학습시켜야 합니다.
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        // 사용자 진행 상태
+        let state = {
+            completedMissions: [], // 완료된 미션 ID 배열
+            xp: 0,
+            currentMissionId: null
+        };
+
+        // ==========================================
+        // 2. 초기화 및 대시보드 렌더링
+        // ==========================================
+        window.onload = function() {
+            // 오늘 날짜 설정
+            const today = new Date();
+            document.getElementById('cert-date').innerText = `${today.getFullYear()}년 ${today.getMonth() + 1}월 ${today.getDate()}일`;
+            renderDashboard();
+        };
+
+        function renderDashboard() {
+            // XP 및 진행률 업데이트
+            document.getElementById('xp-display').innerText = state.xp;
+            const completedCount = state.completedMissions.length;
+            const percent = (completedCount / missionsData.length) * 100;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+            document.getElementById('progress-text').innerText = `${completedCount}/${missionsData.length}`;
+
+            // 시작 버튼 텍스트 변경
+            const startBtnText = document.getElementById('start-btn-text');
+            if (completedCount === 0) {
+                startBtnText.innerText = "첫 번째 미션 시작하기";
+            } else if (completedCount < missionsData.length) {
+                startBtnText.innerText = "다음 미션 이어서 하기";
+            } else {
+                startBtnText.innerText = "모든 미션 완료! 수료증 보기";
+            }
+
+            // 수료증 네비게이션 버튼 강조
+            const certBtn = document.getElementById('cert-nav-btn');
+            if (completedCount === missionsData.length) {
+                certBtn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-bold transition-all bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-md animate-bounce";
+            }
+
+            // 배지 진열대 렌더링
+            const badgeShelf = document.getElementById('badge-shelf');
+            badgeShelf.innerHTML = missionsData.map(m => {
+                const isEarned = state.completedMissions.includes(m.id);
+                return `
+                    <div class="flex flex-col items-center justify-center p-3 rounded-2xl border text-center transition-all ${
+                        isEarned 
+                        ? 'bg-gradient-to-b from-amber-50 to-white border-amber-300 shadow-sm' 
+                        : 'bg-slate-50 border-slate-200 opacity-50 grayscale'
+                    }">
+                        <div class="w-11 h-11 rounded-full flex items-center justify-center text-lg mb-1.5 ${
+                            isEarned ? 'bg-amber-400 text-white shadow' : 'bg-slate-200 text-slate-400'
+                        }">
+                            <i class="fa-solid ${m.badgeIcon}"></i>
+                        </div>
+                        <span class="text-xs font-bold text-slate-800">${m.badgeName}</span>
+                        <span class="text-[10px] text-slate-500 mt-0.5">${isEarned ? '획득 완료!' : '미획득'}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // 미션 카드 그리드 렌더링
+            const missionGrid = document.getElementById('mission-grid');
+            const colorMap = {
+                blue: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200', btn: 'bg-blue-600 hover:bg-blue-700' },
+                emerald: { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', btn: 'bg-emerald-600 hover:bg-emerald-700' },
+                amber: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', btn: 'bg-amber-600 hover:bg-amber-700' },
+                purple: { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200', btn: 'bg-purple-600 hover:bg-purple-700' },
+                rose: { bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200', btn: 'bg-rose-600 hover:bg-rose-700' }
+            };
+
+            missionGrid.innerHTML = missionsData.map((m, index) => {
+                const isCompleted = state.completedMissions.includes(m.id);
+                // 자유 선택 가능하되 순차 추천 표시 (이전 미션 완료 여부)
+                const isRecommended = !isCompleted && (index === 0 || state.completedMissions.includes(missionsData[index - 1].id));
+                const c = colorMap[m.color];
+
+                return `
+                    <div class="bg-white rounded-3xl p-6 shadow-sm hover:shadow-lg transition-all border-2 ${isCompleted ? 'border-emerald-400' : isRecommended ? 'border-indigo-400 ring-4 ring-indigo-50' : 'border-slate-100'} flex flex-col justify-between relative">
+                        ${isCompleted ? `
+                            <div class="absolute -top-3 -right-3 bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow flex items-center gap-1">
+                                <i class="fa-solid fa-check"></i> 클리어
+                            </div>
+                        ` : isRecommended ? `
+                            <div class="absolute -top-3 -right-3 bg-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow animate-pulse">
+                                도전 추천!
+                            </div>
+                        ` : ''}
+
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg ${c.bg} ${c.text}">${m.stage} · ${m.domain}</span>
+                                <span class="text-xs font-bold text-amber-600"><i class="fa-solid fa-star mr-0.5"></i>+${m.xp} XP</span>
+                            </div>
+                            <h4 class="font-game text-xl text-slate-900 mb-2">${m.title}</h4>
+                            <p class="text-sm text-slate-600 leading-relaxed mb-5">${m.shortDesc}</p>
+                        </div>
+
+                        <button onclick="openMission(${m.id})" class="w-full py-3 rounded-2xl font-bold text-white transition flex items-center justify-center gap-2 ${isCompleted ? 'bg-emerald-600 hover:bg-emerald-700' : c.btn}">
+                            <i class="fa-solid ${isCompleted ? 'fa-rotate-right' : 'fa-rocket'}"></i>
+                            <span>${isCompleted ? '다시 복습하기' : '미션 입장하기'}</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 3. 화면 전환 및 공통 컨트롤
+        // ==========================================
+        function goHome() {
+            state.currentMissionId = null;
+            document.getElementById('mission-workspace').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            renderDashboard();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function startNextMission() {
+            if (state.completedMissions.length === missionsData.length) {
+                openCertificateModal();
+                return;
+            }
+            const next = missionsData.find(m => !state.completedMissions.includes(m.id)) || missionsData[0];
+            openMission(next.id);
+        }
+
+        function openMission(id) {
+            const mission = missionsData.find(m => m.id === id);
+            if (!mission) return;
+
+            state.currentMissionId = id;
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('mission-workspace').classList.remove('hidden');
+
+            // 공통 헤더 및 개념 카드 세팅
+            document.getElementById('ws-stage-badge').innerText = `${mission.stage} · ${mission.domain}`;
+            document.getElementById('ws-title').innerText = mission.title;
+            document.getElementById('ws-concept-content').innerHTML = mission.conceptHTML;
+            document.getElementById('ws-goal-text').innerText = mission.goal;
+
+            // 피드백 초기화
+            hideFeedback();
+
+            // 미션별 인터랙티브 영역 로드
+            const area = document.getElementById('ws-interactive-area');
+            if (id === 1) renderMission1(area);
+            else if (id === 2) renderMission2(area);
+            else if (id === 3) renderMission3(area);
+            else if (id === 4) renderMission4(area);
+            else if (id === 5) renderMission5(area);
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showFeedback(isSuccess, message) {
+            const fb = document.getElementById('ws-feedback');
+            const icon = document.getElementById('ws-feedback-icon');
+            const text = document.getElementById('ws-feedback-text');
+            const nextBtn = document.getElementById('ws-next-btn');
+
+            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+            if (isSuccess) {
+                fb.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                icon.className = "fa-solid fa-circle-check text-emerald-500 text-2xl";
+                nextBtn.classList.remove('hidden');
+            } else {
+                fb.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                icon.className = "fa-solid fa-circle-exclamation text-rose-500 text-2xl";
+                nextBtn.classList.add('hidden');
+            }
+            text.innerHTML = message;
+        }
+
+        function hideFeedback() {
+            document.getElementById('ws-feedback').classList.add('hidden');
+        }
+
+        function completeCurrentMission() {
+            const id = state.currentMissionId;
+            const mission = missionsData.find(m => m.id === id);
+            if (!state.completedMissions.includes(id)) {
+                state.completedMissions.push(id);
+                state.xp += mission.xp;
+                document.getElementById('xp-display').innerText = state.xp;
+                const percent = (state.completedMissions.length / missionsData.length) * 100;
+                document.getElementById('progress-bar').style.width = `${percent}%`;
+                document.getElementById('progress-text').innerText = `${state.completedMissions.length}/${missionsData.length}`;
+            }
+
+            // 축하 폭죽 효과
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+            }
+
+            const nextBtn = document.getElementById('ws-next-btn');
+            if (state.completedMissions.length === missionsData.length) {
+                nextBtn.innerHTML = `수료증 받기 <i class="fa-solid fa-award ml-1"></i>`;
+            } else {
+                nextBtn.innerHTML = `다음 미션 <i class="fa-solid fa-arrow-right ml-1"></i>`;
+            }
+        }
+
+        function goNextAfterClear() {
+            if (state.completedMissions.length === missionsData.length) {
+                goHome();
+                openCertificateModal();
+            } else {
+                const nextId = state.currentMissionId < 5 ? state.currentMissionId + 1 : 1;
+                openMission(nextId);
+            }
+        }
+
+        function showHint() {
+            const mission = missionsData.find(m => m.id === state.currentMissionId);
+            if (mission) {
+                document.getElementById('hint-modal-text').innerText = mission.hint;
+                document.getElementById('hint-modal').classList.remove('hidden');
+            }
+        }
+
+        function closeHintModal() {
+            document.getElementById('hint-modal').classList.add('hidden');
+        }
+
+        function toggleGuideModal() {
+            document.getElementById('guide-modal').classList.toggle('hidden');
+        }
+
+        // ==========================================
+        // 4. 미션 1: 컴퓨팅 시스템 (장치 분류 퍼즐)
+        // ==========================================
+        let m1Devices = [];
+        let m1SelectedDevice = null;
+
+        function renderMission1(container) {
+            m1Devices = [
+                { id: 'kb', name: '키보드', icon: 'fa-keyboard', type: 'input', placed: false },
+                { id: 'cpu', name: '중앙처리장치(CPU)', icon: 'fa-microchip', type: 'process', placed: false },
+                { id: 'ram', name: '주기억장치(RAM)', icon: 'fa-memory', type: 'memory', placed: false },
+                { id: 'mon', name: '모니터', icon: 'fa-desktop', type: 'output', placed: false },
+                { id: 'mic', name: '마이크', icon: 'fa-microphone', type: 'input', placed: false },
+                { id: 'ssd', name: '보조기억장치(SSD)', icon: 'fa-hard-drive', type: 'memory', placed: false }
+            ];
+            m1SelectedDevice = null;
+            updateMission1UI(container);
+        }
+
+        function updateMission1UI(container) {
+            const unplaced = m1Devices.filter(d => !d.placed);
+            const categories = [
+                { key: 'input', label: '📥 입력 장치', desc: '데이터 입력', color: 'blue' },
+                { key: 'process', label: '⚙️ 처리 장치', desc: '연산 및 제어', color: 'purple' },
+                { key: 'memory', label: '💾 기억 장치', desc: '데이터 저장', color: 'amber' },
+                { key: 'output', label: '📤 출력 장치', desc: '결과 표현', color: 'emerald' }
+            ];
+
+            container.innerHTML = `
+                <div class="space-y-6">
+                    <!-- 대기 중인 부품 카드 -->
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <p class="text-xs font-bold text-slate-500 mb-3">1단계: 아래 장치를 먼저 클릭해 선택하세요 (${unplaced.length}개 남음)</p>
+                        <div class="flex flex-wrap gap-2.5 min-h-[52px]">
+                            ${unplaced.length === 0 ? '<span class="text-sm text-emerald-600 font-bold py-2">모든 장치를 분류했습니다!</span>' : ''}
+                            ${unplaced.map(d => `
+                                <button onclick="selectM1Device('${d.id}')" class="px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition transform ${
+                                    m1SelectedDevice === d.id 
+                                    ? 'bg-indigo-600 text-white scale-105 shadow-md ring-4 ring-indigo-200' 
+                                    : 'bg-white text-slate-700 border border-slate-300 hover:border-indigo-400 shadow-sm'
+                                }">
+                                    <i class="fa-solid ${d.icon}"></i>
+                                    <span>${d.name}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- 4대 장치 분류 바구니 -->
+                    <div>
+                        <p class="text-xs font-bold text-slate-500 mb-3">2단계: 선택한 장치가 들어갈 알맞은 바구니를 클릭하세요</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            ${categories.map(cat => {
+                                const placedHere = m1Devices.filter(d => d.placed && d.type === cat.key);
+                                return `
+                                    <div onclick="placeM1Device('${cat.key}')" class="cursor-pointer p-4 rounded-2xl border-2 border-dashed transition-all min-h-[120px] flex flex-col justify-between ${
+                                        m1SelectedDevice ? 'border-indigo-400 bg-indigo-50/30 hover:bg-indigo-50' : 'border-slate-300 bg-white'
+                                    }">
+                                        <div class="flex justify-between items-center">
+                                            <span class="font-bold text-slate-800">${cat.label}</span>
+                                            <span class="text-xs text-slate-400">${cat.desc}</span>
+                                        </div>
+                                        <div class="flex flex-wrap gap-1.5 mt-3">
+                                            ${placedHere.map(d => `
+                                                <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1">
+                                                    <i class="fa-solid ${d.icon}"></i> ${d.name}
+                                                </span>
+                                            `).join('')}
+                                            ${placedHere.length === 0 ? '<span class="text-xs text-slate-400">여기를 클릭하여 배치</span>' : ''}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectM1Device(id) {
+            m1SelectedDevice = id;
+            hideFeedback();
+            updateMission1UI(document.getElementById('ws-interactive-area'));
+        }
+
+        function placeM1Device(categoryKey) {
+            if (!m1SelectedDevice) {
+                showFeedback(false, "먼저 위쪽에서 분류할 컴퓨터 장치를 클릭해 선택해 주세요!");
+                return;
+            }
+            const device = m1Devices.find(d => d.id === m1SelectedDevice);
+            if (device.type === categoryKey) {
+                device.placed = true;
+                m1SelectedDevice = null;
+                updateMission1UI(document.getElementById('ws-interactive-area'));
+
+                if (m1Devices.every(d => d.placed)) {
+                    showFeedback(true, `<strong>완벽합니다!</strong> 컴퓨터의 4대 핵심 장치 구조를 완벽히 이해했네요. (+100 XP & 배지 획득!)`);
+                    completeCurrentMission();
+                } else {
+                    showFeedback(true, `정답입니다! <strong>${device.name}</strong>을(를) 알맞은 위치에 배치했어요.`);
+                    document.getElementById('ws-next-btn').classList.add('hidden');
+                }
+            } else {
+                showFeedback(false, `아쉬워요! <strong>${device.name}</strong>의 역할을 개념 카드에서 다시 한 번 확인해 볼까요?`);
+            }
+        }
+
+        // ==========================================
+        // 5. 미션 2: 데이터와 정보 표현 (이진수 스위치 퍼즐)
+        // ==========================================
+        let m2Stage = 1;
+        let m2Targets = [13, 25]; // 1단계: 13 (01101), 2단계: 25 (11001)
+        let m2Bits = [0, 0, 0, 0, 0]; // 16, 8, 4, 2, 1
+
+        function renderMission2(container) {
+            m2Stage = 1;
+            m2Bits = [0, 0, 0, 0, 0];
+            updateMission2UI(container);
+        }
+
+        function updateMission2UI(container) {
+            const weights = [16, 8, 4, 2, 1];
+            const currentSum = m2Bits.reduce((acc, bit, idx) => acc + bit * weights[idx], 0);
+            const target = m2Targets[m2Stage - 1];
+
+            container.innerHTML = `
+                <div class="space-y-6 text-center">
+                    <div class="flex items-center justify-between bg-emerald-50 px-4 py-3 rounded-2xl border border-emerald-200">
+                        <span class="text-xs font-bold bg-emerald-600 text-white px-2.5 py-1 rounded-lg">암호 단계 ${m2Stage} / 2</span>
+                        <div class="text-sm sm:text-base font-bold text-emerald-950">
+                            목표 십진수 암호: <span class="text-2xl font-black text-emerald-600 ml-1">${target}</span>
+                        </div>
+                        <div class="text-xs sm:text-sm font-bold text-slate-600">
+                            현재 합계: <span class="text-lg font-black ${currentSum === target ? 'text-emerald-600' : 'text-indigo-600'}">${currentSum}</span>
+                        </div>
+                    </div>
+
+                    <!-- 5비트 스위치 패널 -->
+                    <div class="bg-slate-900 p-6 rounded-3xl text-white shadow-inner">
+                        <p class="text-xs text-slate-400 mb-4">각 비트 스위치를 클릭하여 0(꺼짐)과 1(켜짐)을 전환하세요</p>
+                        <div class="grid grid-cols-5 gap-2 sm:gap-4 max-w-md mx-auto">
+                            ${weights.map((w, idx) => `
+                                <div class="flex flex-col items-center">
+                                    <span class="text-xs font-bold text-amber-400 mb-2">자릿값 ${w}</span>
+                                    <button onclick="toggleM2Bit(${idx})" class="w-full aspect-square rounded-2xl font-game text-2xl sm:text-3xl transition-all transform active:scale-95 flex flex-col items-center justify-center border-2 ${
+                                        m2Bits[idx] === 1 
+                                        ? 'bg-emerald-500 border-emerald-300 text-white shadow-[0_0_15px_rgba(16,185,129,0.6)]' 
+                                        : 'bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-500'
+                                    }">
+                                        <span>${m2Bits[idx]}</span>
+                                        <span class="text-[10px] font-sans mt-1">${m2Bits[idx] === 1 ? 'ON' : 'OFF'}</span>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="mt-5 text-xs text-slate-300 font-mono">
+                            이진수 표현: <span class="text-emerald-400 font-bold text-base tracking-widest">${m2Bits.join('')}</span>
+                        </div>
+                    </div>
+
+                    <button onclick="checkM2Answer()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-3 rounded-2xl shadow-md transition">
+                        <i class="fa-solid fa-unlock-keyhole mr-1"></i> 암호 해독 확인하기
+                    </button>
+                </div>
+            `;
+        }
+
+        function toggleM2Bit(idx) {
+            m2Bits[idx] = m2Bits[idx] === 0 ? 1 : 0;
+            hideFeedback();
+            updateMission2UI(document.getElementById('ws-interactive-area'));
+        }
+
+        function checkM2Answer() {
+            const weights = [16, 8, 4, 2, 1];
+            const currentSum = m2Bits.reduce((acc, bit, idx) => acc + bit * weights[idx], 0);
+            const target = m2Targets[m2Stage - 1];
+
+            if (currentSum === target) {
+                if (m2Stage === 1) {
+                    m2Stage = 2;
+                    m2Bits = [0, 0, 0, 0, 0];
+                    updateMission2UI(document.getElementById('ws-interactive-area'));
+                    showFeedback(true, `1단계 암호(13) 해독 성공! 이제 마지막 <strong>2단계 암호(25)</strong>를 이진수로 만들어 보세요!`);
+                    document.getElementById('ws-next-btn').classList.add('hidden');
+                } else {
+                    showFeedback(true, `<strong>대단해요!</strong> 이진수 원리를 완벽히 마스터하여 모든 암호를 해독했습니다! (+120 XP & 배지 획득!)`);
+                    completeCurrentMission();
+                }
+            } else {
+                showFeedback(false, `현재 합계는 <strong>${currentSum}</strong>입니다. 목표 숫자인 <strong>${target}</strong>이 되도록 스위치를 다시 조절해 보세요!`);
+            }
+        }
+
+        // ==========================================
+        // 6. 미션 3: 알고리즘과 문제 해결 (로봇 길찾기)
+        // ==========================================
+        // 4x4 격자: (0,0) 시작(오른쪽 방향), (2,2) 목표 별, 장애물 배치
+        let m3Commands = [];
+        let m3Robot = { r: 0, c: 0, dir: 0 }; // dir: 0(우), 1(하), 2(좌), 3(상)
+        const m3Obstacles = ['0,3', '1,1', '2,0', '3,2'];
+        const m3Goal = { r: 2, c: 2 };
+
+        function renderMission3(container) {
+            m3Commands = [];
+            m3Robot = { r: 0, c: 0, dir: 0 };
+            updateMission3UI(container);
+        }
+
+        function updateMission3UI(container) {
+            const dirArrows = ['➡️', '⬇️', '⬅️', '⬆️'];
+            const cmdLabels = {
+                'FORWARD': { text: '앞으로 1칸', icon: 'fa-arrow-up', color: 'bg-blue-100 text-blue-800 border-blue-300' },
+                'RIGHT': { text: '오른쪽 90° 회전', icon: 'fa-rotate-right', color: 'bg-amber-100 text-amber-800 border-amber-300' },
+                'LEFT': { text: '왼쪽 90° 회전', icon: 'fa-rotate-left', color: 'bg-purple-100 text-purple-800 border-purple-300' },
+                'REPEAT2_FWD': { text: '반복(2회): 앞으로 이동', icon: 'fa-repeat', color: 'bg-emerald-100 text-emerald-800 border-emerald-300' }
+            };
+
+            let gridHTML = '';
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    const isRobot = (m3Robot.r === r && m3Robot.c === c);
+                    const isGoal = (m3Goal.r === r && m3Goal.c === c);
+                    const isObs = m3Obstacles.includes(`${r},${c}`);
+
+                    let cellContent = '';
+                    if (isRobot) cellContent = `<span class="text-2xl sm:text-3xl">🤖<span class="text-xs">${dirArrows[m3Robot.dir]}</span></span>`;
+                    else if (isGoal) cellContent = `<span class="text-2xl sm:text-3xl animate-pulse">⭐</span>`;
+                    else if (isObs) cellContent = `<span class="text-2xl sm:text-3xl">🧱</span>`;
+
+                    gridHTML += `
+                        <div class="aspect-square rounded-xl border-2 flex items-center justify-center ${
+                            isObs ? 'bg-rose-50 border-rose-200' : isGoal ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'
+                        }">
+                            ${cellContent}
+                        </div>
+                    `;
+                }
+            }
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                    <!-- 왼쪽: 4x4 탐사 맵 -->
+                    <div>
+                        <div class="flex justify-between text-xs font-bold text-slate-500 mb-2">
+                            <span>출발: 왼쪽 위 (오른쪽 방향)</span>
+                            <span>목표: ⭐ 별 도달</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2 bg-white p-3 rounded-2xl border-2 border-slate-200 shadow-inner max-w-[280px] mx-auto">
+                            ${gridHTML}
+                        </div>
+                    </div>
+
+                    <!-- 오른쪽: 명령어 블록 조립기 -->
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500 mb-2">1. 사용할 명령어 블록을 클릭해 추가하세요 (최대 6개)</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="addM3Cmd('FORWARD')" class="p-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold text-xs flex items-center gap-1.5">
+                                    <i class="fa-solid fa-arrow-up"></i> 앞으로 1칸
+                                </button>
+                                <button onclick="addM3Cmd('RIGHT')" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-xs flex items-center gap-1.5">
+                                    <i class="fa-solid fa-rotate-right"></i> 오른쪽 회전
+                                </button>
+                                <button onclick="addM3Cmd('LEFT')" class="p-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-bold text-xs flex items-center gap-1.5">
+                                    <i class="fa-solid fa-rotate-left"></i> 왼쪽 회전
+                                </button>
+                                <button onclick="addM3Cmd('REPEAT2_FWD')" class="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs flex items-center gap-1.5">
+                                    <i class="fa-solid fa-repeat"></i> 2회 반복: 앞으로
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 조립된 알고리즘 순서도 -->
+                        <div class="bg-slate-900 p-3.5 rounded-2xl min-h-[140px]">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-xs font-bold text-slate-400">조립된 알고리즘 순서 (${m3Commands.length}/6)</span>
+                                <button onclick="resetM3()" class="text-xs text-rose-400 hover:text-rose-300 font-bold">초기화</button>
+                            </div>
+                            <div class="space-y-1.5">
+                                ${m3Commands.length === 0 ? '<p class="text-xs text-slate-500 py-6 text-center">위 버튼을 눌러 명령어 블록을 조립하세요!</p>' : ''}
+                                ${m3Commands.map((cmd, i) => `
+                                    <div class="flex items-center justify-between px-3 py-1.5 rounded-lg border text-xs font-bold ${cmdLabels[cmd].color}">
+                                        <span>${i + 1}. ${cmdLabels[cmd].text}</span>
+                                        <button onclick="removeM3Cmd(${i})" class="text-slate-500 hover:text-rose-600"><i class="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <button onclick="runM3Algorithm()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-2xl shadow transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> 알고리즘 실행하기
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function addM3Cmd(cmd) {
+            if (m3Commands.length >= 6) return;
+            m3Commands.push(cmd);
+            hideFeedback();
+            updateMission3UI(document.getElementById('ws-interactive-area'));
+        }
+
+        function removeM3Cmd(idx) {
+            m3Commands.splice(idx, 1);
+            hideFeedback();
+            updateMission3UI(document.getElementById('ws-interactive-area'));
+        }
+
+        function resetM3() {
+            m3Commands = [];
+            m3Robot = { r: 0, c: 0, dir: 0 };
+            hideFeedback();
+            updateMission3UI(document.getElementById('ws-interactive-area'));
+        }
+
+        function runM3Algorithm() {
+            if (m3Commands.length === 0) {
+                showFeedback(false, "먼저 명령어 블록을 하나 이상 추가해 주세요!");
+                return;
+            }
+
+            // 시뮬레이션 실행
+            let r = 0, c = 0, dir = 0;
+            const dr = [0, 1, 0, -1];
+            const dc = [1, 0, -1, 0];
+            let crashed = false;
+
+            // 반복 블록 풀기
+            const expanded = [];
+            m3Commands.forEach(cmd => {
+                if (cmd === 'REPEAT2_FWD') {
+                    expanded.push('FORWARD', 'FORWARD');
+                } else {
+                    expanded.push(cmd);
+                }
+            });
+
+            for (let step of expanded) {
+                if (step === 'RIGHT') dir = (dir + 1) % 4;
+                else if (step === 'LEFT') dir = (dir + 3) % 4;
+                else if (step === 'FORWARD') {
+                    const nr = r + dr[dir];
+                    const nc = c + dc[dir];
+                    if (nr < 0 || nr > 3 || nc < 0 || nc > 3 || m3Obstacles.includes(`${nr},${nc}`)) {
+                        crashed = true;
+                        break;
+                    }
+                    r = nr;
+                    c = nc;
+                }
+            }
+
+            m3Robot = { r, c, dir };
+            updateMission3UI(document.getElementById('ws-interactive-area'));
+
+            if (crashed) {
+                showFeedback(false, "앗! 로봇이 벽이나 장애물(🧱)에 부딪혔어요. 초기화 후 경로를 다시 수정해 보세요!");
+            } else if (r === m3Goal.r && c === m3Goal.c) {
+                showFeedback(true, `<strong>미션 성공!</strong> 순차와 반복 구조를 활용해 로봇을 별(⭐)까지 정확히 안내했습니다! (+150 XP & 배지 획득!)`);
+                completeCurrentMission();
+            } else {
+                showFeedback(false, "로봇이 아직 별(⭐)에 도착하지 못했어요. 명령어 블록을 더 추가하거나 방향을 조정해 보세요!");
+            }
+        }
+
+        // ==========================================
+        // 7. 미션 4: 프로그래밍 기초 (파이썬 코드 완성)
+        // ==========================================
+        function renderMission4(container) {
+            container.innerHTML = `
+                <div class="space-y-5">
+                    <div class="bg-purple-50 border border-purple-200 p-4 rounded-2xl text-sm text-purple-950">
+                        <p class="font-bold mb-1"><i class="fa-solid fa-terminal text-purple-600 mr-1"></i> 시나리오: 스마트 교실 에어컨 자동 제어</p>
+                        <p class="text-xs sm:text-sm text-purple-800">현재 교실 온도(<code>temp</code>)는 <strong>28도</strong>입니다. 온도가 <strong>26도 이상</strong>이면 <code>"에어컨 가동"</code>을, 그렇지 않으면 <code>"쾌적함"</code>을 출력하도록 아래 파이썬 코드의 빈칸 3개를 알맞게 선택하세요!</p>
+                    </div>
+
+                    <!-- 파이썬 코드 에디터 스타일 박스 -->
+                    <div class="bg-slate-900 text-slate-100 p-5 sm:p-6 rounded-2xl font-mono text-sm sm:text-base space-y-3 shadow-inner overflow-x-auto">
+                        <div class="text-slate-400 text-xs mb-2"># smart_aircon.py</div>
+                        
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-sky-400">temp</span>
+                            <select id="m4-blank1" class="bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold px-2 py-1 rounded-lg focus:outline-none">
+                                <option value="">[빈칸 1]</option>
+                                <option value="=">=</option>
+                                <option value="==">==</option>
+                                <option value="+">+</option>
+                            </select>
+                            <span class="text-emerald-400">28</span>
+                            <span class="text-slate-500 text-xs"># 변수 temp에 28 저장</span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-purple-400 font-bold">if</span>
+                            <span class="text-sky-400">temp</span>
+                            <select id="m4-blank2" class="bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold px-2 py-1 rounded-lg focus:outline-none">
+                                <option value="">[빈칸 2]</option>
+                                <option value="<">&lt;</option>
+                                <option value=">=">&gt;=</option>
+                                <option value="!=">!=</option>
+                            </select>
+                            <span class="text-emerald-400">26</span><span>:</span>
+                        </div>
+
+                        <div class="pl-6 text-slate-200">
+                            <span class="text-amber-300">print</span>(<span class="text-emerald-300">"에어컨 가동"</span>)
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="m4-blank3" class="bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold px-2 py-1 rounded-lg focus:outline-none">
+                                <option value="">[빈칸 3]</option>
+                                <option value="for">for</option>
+                                <option value="while">while</option>
+                                <option value="else">else</option>
+                            </select><span>:</span>
+                        </div>
+
+                        <div class="pl-6 text-slate-200">
+                            <span class="text-amber-300">print</span>(<span class="text-emerald-300">"쾌적함"</span>)
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button onclick="checkM4Code()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-6 py-3 rounded-2xl shadow-md transition flex items-center gap-2">
+                            <i class="fa-solid fa-play"></i> 코드 실행 및 결과 확인
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkM4Code() {
+            const b1 = document.getElementById('m4-blank1').value;
+            const b2 = document.getElementById('m4-blank2').value;
+            const b3 = document.getElementById('m4-blank3').value;
+
+            if (!b1 || !b2 || !b3) {
+                showFeedback(false, "세 개의 빈칸을 모두 선택한 뒤 실행 버튼을 눌러주세요!");
+                return;
+            }
+
+            if (b1 === '=' && b2 === '>=' && b3 === 'else') {
+                showFeedback(true, `<strong>실행 결과: "에어컨 가동"</strong><br>변수 대입(=), 비교 연산자(>=), 조건문(else)을 정확히 작성했습니다! (+150 XP & 배지 획득!)`);
+                completeCurrentMission();
+            } else {
+                let tip = "";
+                if (b1 !== '=') tip = "빈칸 1: 변수에 값을 저장(대입)할 때는 <code>=</code> 기호를 씁니다.";
+                else if (b2 !== '>=') tip = "빈칸 2: 26도 '이상'을 나타내려면 크거나 같다는 의미의 <code>&gt;=</code>를 선택하세요.";
+                else if (b3 !== 'else') tip = "빈칸 3: 위 <code>if</code> 조건이 거짓일 때 실행되는 키워드는 <code>else</code>입니다.";
+                showFeedback(false, `컴파일 오류 또는 의도와 다른 결과입니다! 💡 ${tip}`);
+            }
+        }
+
+        // ==========================================
+        // 8. 미션 5: 디지털 문화와 인공지능 (시나리오 퀴즈)
+        // ==========================================
+        const m5Scenarios = [
+            {
+                q: "상황 1 [AI 데이터 편향성]: 우리 학교 급식 만족도를 예측하는 AI를 만들면서, 1학년 학생들의 설문 데이터만 학습시켰더니 3학년의 입맛을 전혀 맞추지 못했다. 가장 알맞은 해결책은?",
+                options: [
+                    "1, 2, 3학년 모든 학년의 다양한 데이터를 균형 있게 수집하여 다시 학습시킨다.",
+                    "AI가 원래 그런 것이므로 3학년 학생들에게 1학년 입맛에 맞추라고 안내한다.",
+                    "1학년 데이터를 10배 더 복사해서 학습량을 늘린다."
+                ],
+                ans: 0,
+                explain: "특정 집단의 데이터만 학습하면 '데이터 편향성'이 발생합니다. 다양한 데이터를 고르게 학습시켜야 공정한 AI가 됩니다."
+            },
+            {
+                q: "상황 2 [저작권과 CCL]: 수행평가 발표 자료를 만들던 중 인터넷에서 멋진 일러스트 이미지를 찾았다. 이미지 하단에 'CCL(저작물 이용 허락 표시) - 비영리·출처표시' 마크가 있다면 어떻게 해야 할까?",
+                options: [
+                    "인터넷에 공개된 이미지이므로 출처 없이 내 이름만 적어서 제출한다.",
+                    "학교 수업용(비영리)이므로 원작자의 이름과 출처를 정확히 밝히고 사용한다.",
+                    "이미지를 수정해서 인터넷에 유료로 판매한다."
+                ],
+                ans: 1,
+                explain: "CCL 조건에 따라 비영리 목적(학습용)으로 사용하되 반드시 원작자의 출처를 표시해야 저작권을 존중하는 것입니다."
+            },
+            {
+                q: "상황 3 [개인정보 보호]: SNS에 새로 발급받은 학생증 사진을 찍어 올리려고 한다. 사진에 이름, 학교명, 생년월일, 집 주소가 선명하게 찍혀 있을 때 가장 올바른 행동은?",
+                options: [
+                    "친구들만 볼 수 있으니 그대로 전체 공개로 올린다.",
+                    "이름과 집 주소, 생년월일 등 민감한 개인정보 부분은 스티커나 모자이크로 가린 뒤 올린다.",
+                    "학생증 뒷면의 바코드 번호만 추가로 적어서 올린다."
+                ],
+                ans: 1,
+                explain: "이름, 생년월일, 주소 등은 타인이 악용할 수 있는 소중한 개인정보이므로 온라인 게시 전 반드시 가려야 합니다."
+            }
+        ];
+        let m5CurrentIdx = 0;
+
+        function renderMission5(container) {
+            m5CurrentIdx = 0;
+            updateMission5UI(container);
+        }
+
+        function updateMission5UI(container) {
+            const item = m5Scenarios[m5CurrentIdx];
+            container.innerHTML = `
+                <div class="space-y-5">
+                    <div class="flex items-center justify-between">
+                        <span class="bg-rose-100 text-rose-800 text-xs font-extrabold px-3 py-1 rounded-full">
+                            사례 분석 ${m5CurrentIdx + 1} / ${m5Scenarios.length}
+                        </span>
+                        <div class="flex gap-1.5">
+                            ${m5Scenarios.map((_, i) => `
+                                <span class="w-8 h-2 rounded-full ${i <= m5CurrentIdx ? 'bg-rose-500' : 'bg-slate-200'}"></span>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl">
+                        <h4 class="font-bold text-slate-900 text-base sm:text-lg leading-snug">${item.q}</h4>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${item.options.map((opt, idx) => `
+                            <button onclick="answerM5(${idx})" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-rose-400 hover:bg-rose-50/50 transition flex items-start gap-3 group">
+                                <span class="w-7 h-7 rounded-full bg-slate-100 group-hover:bg-rose-500 group-hover:text-white font-bold text-sm flex items-center justify-center shrink-0 transition">
+                                    ${idx + 1}
+                                </span>
+                                <span class="text-sm sm:text-base text-slate-700 font-medium">${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function answerM5(selectedIdx) {
+            const item = m5Scenarios[m5CurrentIdx];
+            if (selectedIdx === item.ans) {
+                if (m5CurrentIdx < m5Scenarios.length - 1) {
+                    showFeedback(true, `<strong>정답입니다!</strong> ${item.explain}`);
+                    document.getElementById('ws-next-btn').classList.add('hidden');
+                    setTimeout(() => {
+                        m5CurrentIdx++;
+                        hideFeedback();
+                        updateMission5UI(document.getElementById('ws-interactive-area'));
+                    }, 1800);
+                } else {
+                    showFeedback(true, `<strong>모든 시나리오 통과!</strong> ${item.explain}<br>훌륭한 디지털 시민이자 AI 윤리 수호자입니다! (+180 XP & 배지 획득!)`);
+                    completeCurrentMission();
+                }
+            } else {
+                showFeedback(false, `다시 한 번 생각해 볼까요? 디지털 윤리와 데이터 공정성 원칙을 떠올려 보세요!`);
+            }
+        }
+
+        // ==========================================
+        // 9. 수료증 모달 컨트롤
+        // ==========================================
+        function openCertificateModal() {
+            const modal = document.getElementById('certificate-modal');
+            const incompleteArea = document.getElementById('cert-incomplete-msg');
+            const completeArea = document.getElementById('cert-complete-area');
+
+            modal.classList.remove('hidden');
+            if (state.completedMissions.length === missionsData.length) {
+                incompleteArea.classList.add('hidden');
+                completeArea.classList.remove('hidden');
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                }
+            } else {
+                incompleteArea.classList.remove('hidden');
+                completeArea.classList.add('hidden');
+            }
+        }
+
+        function closeCertificateModal() {
+            document.getElementById('certificate-modal').classList.add('hidden');
+        }
+
+        function updateCertName() {
+            const val = document.getElementById('student-name-input').value.trim();
+            document.getElementById('cert-display-name').innerText = val || '미래의 정보과학자';
+        }
+    </script>
+</body>
+</html>
